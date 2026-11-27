@@ -195,58 +195,67 @@ Semua response API dikirim tanpa cache browser.
 
 ## Konfigurasi Deploy
 
-### Heroku
+### Production
 
-App yang dipakai: `kernel-clash-api`.
+| Item | Nilai |
+|---|---|
+| App Heroku | `kernel-clash-api` |
+| Repo GitHub | `januardineky/Back-End_SisOp` |
+| Branch deploy | `prod` (auto-deploy aktif) |
+| Dyno | Basic, `web.1` |
+| URL backend | `https://kernelclashapi.jnpdev.tech` |
+| Alias Heroku | `https://kernel-clash-api-6cdd53b84c8e.herokuapp.com` |
+| URL frontend | `https://kernelclash.jnpdev.tech` |
+
+SSL aktif melalui Heroku Automated Certificate Management (ACM).
+
+### Heroku
 
 Isi Config Vars di **Settings → Reveal Config Vars** sebelum deploy:
 
 ```text
 NODE_ENV=production
-CLIENT_URL=https://www.jnpdev.tech
+CLIENT_URL=https://kernelclash.jnpdev.tech
 DATABASE_URL=postgresql://<user>:<password>@<host-pooler>:6543/postgres
 ```
 
 - `CLIENT_URL` adalah origin frontend, bukan backend.
 - Di dashboard Heroku, value Config Vars **tanpa tanda kutip**.
-- Jangan menambahkan `PORT`; Heroku menyediakannya otomatis.
+- Jangan menambahkan `PORT`; Heroku menyediakannya otomatis dan `src/config/env.ts` membacanya dari `process.env.PORT`.
 - Kalau `CLIENT_URL` dikosongkan, server memakai fallback `http://localhost:5173` dan frontend produksi akan terkena CORS.
-- `Procfile`: `web: npm start`.
-- Script `build` sudah ada di `package.json`, sehingga Heroku menjalankannya otomatis saat deploy.
+- `Procfile`: `web: npm start`. Format ini tidak diubah.
+- Script `build` (`tsc`) dan `start` (`node dist/server.js`) di `package.json` tidak diubah agar auto-deploy branch `prod` tetap berjalan.
+- CORS Express dan Socket.io memakai `CLIENT_URL` di production, sementara development lokal tetap mengizinkan semua origin.
+- Socket.io mempertahankan transport `polling` dan `websocket` agar stabil di balik reverse proxy HTTPS Heroku.
 
 ### Deploy lewat GitHub
 
 1. Root repo harus berisi `package.json` dan `Procfile`.
-2. Hubungkan repo di **Deploy → GitHub → Connect to GitHub**.
-3. Pilih branch `main`, lalu **Deploy Branch**.
-4. Aktifkan dyno di **Resources → web = 1**.
-5. Cek `https://kernel-clash-api.herokuapp.com/health`.
+2. Hubungkan repo di **Deploy → GitHub → Connect to GitHub** ke `januardineky/Back-End_SisOp`.
+3. Pilih branch `prod`. Auto-deploy sudah aktif; deploy manual cukup dengan **Deploy Branch**.
+4. Pastikan dyno di **Resources → web = 1** dengan tipe Basic.
+5. Cek `https://kernelclashapi.jnpdev.tech/health`.
 
 Bagian pipeline Heroku tidak dipakai.
 
 ### Domain Backend
 
-1. Heroku → **Settings → Domains → Add domain**:
+Domain yang terpasang di Heroku:
 
-   ```text
-   api.jnpdev.tech
-   ```
+```text
+kernelclashapi.jnpdev.tech
+```
 
-2. Salin DNS target yang muncul.
-3. Di Namify, buka **DNS → DNS Records**, tambahkan:
+DNS di Namify memakai CNAME `kernelclashapi` ke DNS target Heroku. Sertifikat SSL dikelola otomatis oleh Heroku ACM.
 
-   | Type | Host name | Value |
-   |---|---|---|
-   | CNAME | `api` | `<DNS target Heroku>` |
+Frontend memakai:
 
-4. Setelah aktif, frontend memakai:
+```env
+VITE_API_BASE_URL=https://kernelclashapi.jnpdev.tech/api
+VITE_SOCKET_URL=https://kernelclashapi.jnpdev.tech
+```
 
-   ```env
-   VITE_API_BASE_URL=https://api.jnpdev.tech/api
-   VITE_SOCKET_URL=https://api.jnpdev.tech
-   ```
-
-   Variabel `VITE_` dibekukan saat build, sehingga frontend wajib di-deploy ulang setelah diubah.
+Variabel `VITE_` dibekukan saat build, sehingga frontend wajib di-deploy ulang setelah diubah.
 
 ### Catatan Akses Repo
 
@@ -258,9 +267,11 @@ Jika akun GitHub yang dipakai bukan pemilik repo, akses deploy harus diberikan o
 
 ## Anggota Tim
 
-| Nama | NIM | Peran |
+| Nama | NPM | Peran |
 |---|---|---|
-|  |  |  |
-|  |  |  |
-|  |  |  |
-|  |  |  |
+| Galang Nabil Wibawa | 257006111143 | Frontend & Menyusun Laporan |
+| Ilallika Haikal Hikayat | 257006111144 | Backend & Menyusun Laporan |
+| Desvitasari | 257006111148 | Frontend & Menyusun Laporan |
+| Januardi Neky Putra | 257006111151 | Frontend & Backend |
+| Virna Yanizi | 257006111159 | Backend & Menyusun Laporan|
+| Luthfiyyah Rama Sausan | 257006111177 | Desain UI |

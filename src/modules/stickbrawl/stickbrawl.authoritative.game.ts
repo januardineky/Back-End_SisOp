@@ -523,6 +523,7 @@ export class Minigame1Game {
       this.boomCount += 1;
       this.boomByRound[this.roundIndex] += 1;
       hits.forEach((key) => {
+        delete this.hitLock[key];
         this.boomByPlayer[key] = (this.boomByPlayer[key] || 0) + 1;
       });
       this.showToast('RACE CONDITION! BOOM!');
