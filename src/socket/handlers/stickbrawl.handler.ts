@@ -1,5 +1,5 @@
 import { Server, Socket } from 'socket.io';
-import { PLAYERS_REQUIRED_MESSAGE, REQUIRED_PLAYERS } from '../../config/gameRules';
+import { MIN_PLAYERS, PLAYERS_REQUIRED_MESSAGE, ROOM_MAX_PLAYERS } from '../../config/gameRules';
 import {
   checkAllPlayersReady,
   getPlayerCount,
@@ -40,6 +40,26 @@ type StickBrawlServer = Server<
 >;
 
 const games = new Map<string, StickBrawlGame>();
+
+export function transferStickBrawlHost(code: string, newHostId: string): void {
+  games.get(code.toUpperCase())?.setHost(newHostId);
+}
+
+export function abortStickBrawlRoom(code: string, message: string): void {
+  games.get(code.toUpperCase())?.abort(message);
+}
+
+export function markStickBrawlDisconnected(code: string, userId: string): void {
+  games.get(code.toUpperCase())?.markDisconnected(userId);
+}
+
+export function markStickBrawlReconnected(code: string, userId: string): void {
+  games.get(code.toUpperCase())?.markReconnected(userId);
+}
+
+export function removeStickBrawlPlayer(code: string, userId: string): void {
+  games.get(code.toUpperCase())?.removePlayer(userId);
+}
 
 async function handleGameFinished(
   roomId: string,
@@ -109,7 +129,7 @@ export function setupStickBrawlHandlers(io: StickBrawlServer, socket: StickBrawl
     }
 
     const playerCount = await getPlayerCount(roomId);
-    if (playerCount !== REQUIRED_PLAYERS) {
+    if (playerCount < MIN_PLAYERS || playerCount > ROOM_MAX_PLAYERS) {
       toast('error', PLAYERS_REQUIRED_MESSAGE);
       return;
     }
@@ -194,6 +214,7 @@ export function setupStickBrawlHandlers(io: StickBrawlServer, socket: StickBrawl
     if (game) {
       if (game.hasPlayer(userId)) {
         game.registerSocket(userId, socket.id);
+        game.markReconnected(userId);
       }
       socket.emit(SOCKET_EVENTS.SERVER.STICKBRAWL_STATE, game.snapshot());
       return;
@@ -278,7 +299,8 @@ export function setupStickBrawlHandlers(io: StickBrawlServer, socket: StickBrawl
 
     for (const game of games.values()) {
       if (game.isBoundToSocket(userId, socket.id)) {
-        game.removePlayer(userId);
+        // Tandai putus dulu; penghapusan final dilakukan lobby setelah grace habis.
+        game.markDisconnected(userId);
         break;
       }
     }

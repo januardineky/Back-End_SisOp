@@ -215,6 +215,40 @@ export async function removePlayerFromRoom(roomId: string, userId: string): Prom
   return (result.rowCount || 0) > 0;
 }
 
+export async function transferRoomHost(roomId: string, newHostId: string): Promise<boolean> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const hostUpdate = await client.query(
+      `UPDATE rooms SET host_id = $1, updated_at = NOW() WHERE id = $2`,
+      [newHostId, roomId]
+    );
+    if ((hostUpdate.rowCount || 0) === 0) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+
+    await client.query(
+      `UPDATE room_players SET is_host = false WHERE room_id = $1`,
+      [roomId]
+    );
+    await client.query(
+      `UPDATE room_players SET is_host = true, is_ready = true
+       WHERE room_id = $1 AND user_id = $2`,
+      [roomId, newHostId]
+    );
+
+    await client.query('COMMIT');
+    return true;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function setPlayerReady(roomId: string, userId: string, isReady: boolean): Promise<boolean> {
   const result = await pool.query(
     `UPDATE room_players SET is_ready = $1 WHERE room_id = $2 AND user_id = $3`,

@@ -1,6 +1,6 @@
 # Kernel Clash Arcade — Backend
 
-Backend REST API dan Socket.IO untuk game edukasi Sistem Operasi berbasis multiplayer 4 pemain. Seluruh aturan lobby, eksekusi ronde, penilaian, dan metrik simulasi dijalankan secara terpusat di server agar hasilnya konsisten untuk semua klien.
+Backend REST API dan Socket.IO untuk game edukasi Sistem Operasi berbasis multiplayer 2–4 pemain (slot room tetap 4). Seluruh aturan lobby, eksekusi ronde, penilaian, dan metrik simulasi dijalankan secara terpusat di server agar hasilnya konsisten untuk semua klien.
 
 ## Deskripsi Sistem
 
@@ -30,6 +30,8 @@ Server menjalankan tiga ronde dengan algoritma berbeda:
 
 Deadlock hanya dideteksi pada ronde 1. Ronde 2 dan 3 memakai pencegahan, sehingga jumlah deadlock bernilai `0`.
 
+Target ubur-ubur mengikuti urutan masuk (seat) pemain, bukan warna avatar, sehingga kelangkaan resource tetap ada untuk kombinasi 2, 3, maupun 4 pemain.
+
 Metrik simulasi yang dikirim ke klien:
 
 - `deadlocks`
@@ -41,9 +43,11 @@ Data tersebut dikirim lewat `jellyfish:round_end` dan `jellyfish:game_end`. Tida
 
 ### Aturan Lobby
 
-- Kapasitas room tepat 4 pemain.
+- Kapasitas room 4 slot; permainan boleh dimulai dengan minimal 2 pemain.
 - Warna pemain (Merah, Hijau, Biru, Kuning) ditetapkan server berdasarkan kursi saat join.
-- Permainan hanya dimulai jika room penuh dan semua tamu sudah `ready`.
+- Permainan dimulai jika jumlah pemain 2–4 dan semua tamu sudah `ready`.
+- Pemain baru tidak bisa join saat room sedang bermain; reconnect pemain lama tetap diizinkan.
+- Setiap pemain yang putus saat game diberi grace 10 detik; game tetap lanjut dan resource Game 2 ditahan sampai grace habis. Jika tidak reconnect, pemain dihapus. Host yang tidak balik dialihkan ke pemain tersisa paling awal; room bubar hanya jika pemain tersisa kurang dari 2.
 - Transisi antar ronde dan antar game dikendalikan host.
 
 ### Penilaian
@@ -58,7 +62,7 @@ Total   = Game 1 + Game 2
 ## Fitur Utama
 
 - REST API dan Socket.IO pada satu origin dan satu port.
-- Validasi lobby: tepat 4 pemain dan semua tamu ready sebelum host memulai.
+- Validasi lobby: 2–4 pemain dan semua tamu ready sebelum host memulai.
 - Eksekusi ronde, timer, dan transisi dikendalikan server.
 - Deteksi deadlock dan pencegahan melalui resource ordering serta Banker's Algorithm.
 - Log Kejadian bernomor langkah untuk visualisasi Game 1.

@@ -1,4 +1,3 @@
-import { REQUIRED_PLAYERS } from '../../config/gameRules';
 import { AVATAR_COLORS } from '../../config/playerColors';
 import type { Minigame1SnapshotState } from '../../types';
 import type { TypedServer } from '../../socket/socket';
@@ -115,6 +114,7 @@ export class Minigame1Game {
   private timeUpActive = false;
   private eventLog: Minigame1SnapshotState['eventLog'] = [];
   private logStep = 0;
+  private disconnected: string[] = [];
 
   private readonly runId: Record<string, number> = {};
   private readonly lock: Record<string, boolean> = {};
@@ -130,7 +130,7 @@ export class Minigame1Game {
     private readonly io: TypedServer,
     private readonly code: string,
     private readonly roomId: string,
-    private readonly hostId: string,
+    private hostId: string,
     private readonly players: Minigame1Player[],
     private readonly onFinished: (result: Minigame1FinalResult) => void,
   ) {}
@@ -153,6 +153,12 @@ export class Minigame1Game {
 
   isHost(userId: string): boolean {
     return userId === this.hostId;
+  }
+
+  setHost(userId: string): void {
+    if (!this.hasPlayer(userId) || this.hostId === userId) return;
+    this.hostId = userId;
+    this.emitState();
   }
 
   private schedule(fn: () => void, delay: number): ReturnType<typeof setTimeout> {
@@ -287,6 +293,7 @@ export class Minigame1Game {
         timeUpActive: this.timeUpActive,
         eventLog: this.eventLog.map((entry) => ({ ...entry })),
         logStep: this.logStep,
+        disconnected: [...this.disconnected],
       },
     };
   }
@@ -359,12 +366,24 @@ export class Minigame1Game {
     this.emitState();
   }
 
+  markDisconnected(userId: string): void {
+    const key = this.keyFor(userId);
+    if (!key || this.disconnected.includes(key)) return;
+    this.disconnected = [...this.disconnected, key];
+    this.emitState();
+  }
+
+  markReconnected(userId: string): void {
+    const key = this.keyFor(userId);
+    if (!key) return;
+    this.disconnected = this.disconnected.filter((item) => item !== key);
+    this.emitState();
+  }
+
   removePlayer(userId: string): void {
-    if (!this.hasPlayer(userId)) return;
-    if (this.players.length - 1 < REQUIRED_PLAYERS) {
-      this.abort(`Pemain kurang dari ${REQUIRED_PLAYERS}. Permainan dibatalkan.`);
-      return;
-    }
+    const key = this.keyFor(userId);
+    if (!key) return;
+    this.disconnected = this.disconnected.filter((item) => item !== key);
     this.emitState();
   }
 

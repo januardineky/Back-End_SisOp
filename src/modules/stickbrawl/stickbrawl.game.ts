@@ -1,4 +1,4 @@
-import { REQUIRED_PLAYERS } from '../../config/gameRules';
+import { MIN_PLAYERS } from '../../config/gameRules';
 import type { TypedServer } from '../../socket/socket';
 import {
   AvatarColor,
@@ -63,7 +63,7 @@ export class StickBrawlGame {
     private readonly io: TypedServer,
     public readonly roomCode: string,
     public readonly roomId: string,
-    private readonly hostId: string,
+    private hostId: string,
     players: RoomPlayerWithUser[],
     private readonly onFinished: (result: StickBrawlFinalResult) => void
   ) {
@@ -94,6 +94,12 @@ export class StickBrawlGame {
 
   isHost(userId: string): boolean {
     return this.hostId === userId;
+  }
+
+  setHost(userId: string): void {
+    if (!this.hasPlayer(userId) || this.hostId === userId) return;
+    this.hostId = userId;
+    this.emitState();
   }
 
   hasPlayer(userId: string): boolean {
@@ -178,6 +184,14 @@ export class StickBrawlGame {
     this.enqueueOrAcquire(player);
   }
 
+  markDisconnected(_userId: string): void {
+    this.emitState();
+  }
+
+  markReconnected(_userId: string): void {
+    this.emitState();
+  }
+
   removePlayer(userId: string): void {
     const player = this.players.get(userId);
     if (!player) return;
@@ -194,15 +208,15 @@ export class StickBrawlGame {
 
     if (!wasRunning) return;
 
-    const hostLeft = userId === this.hostId;
-    const notEnoughPlayers = this.players.size < REQUIRED_PLAYERS;
+    if (userId === this.hostId) {
+      // Grace period / transfer host ditangani lobby. Jangan batalkan game di sini.
+      this.emitState();
+      return;
+    }
 
-    if (hostLeft || notEnoughPlayers) {
-      this.abort(
-        hostLeft
-          ? 'Host keluar. Permainan dibatalkan.'
-          : `Pemain kurang dari ${REQUIRED_PLAYERS}. Permainan dibatalkan.`
-      );
+    // Pemeriksaan minimum pemain dan transfer host ditangani lobby.
+    if (this.players.size < MIN_PLAYERS) {
+      this.emitState();
       return;
     }
 

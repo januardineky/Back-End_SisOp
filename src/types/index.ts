@@ -7,13 +7,15 @@ export interface User {
   createdAt: Date;
 }
 
+export type RoomStatus = 'waiting' | 'starting' | 'playing' | 'finished';
+
 export interface Room {
   id: string;
   code: string;
   name: string;
   isPrivate: boolean;
   maxPlayers: number;
-  status: 'waiting' | 'starting' | 'playing' | 'finished';
+  status: RoomStatus;
   hostId: string;
   currentMinigame: number;
   createdAt: Date;
@@ -45,7 +47,7 @@ export interface RoomState {
     roomId: string;
     code: string;
     name: string;
-    status: 'waiting';
+    status: RoomStatus;
     maxPlayers: 4;
   };
   players: RoomPlayerWithUser[];
@@ -124,6 +126,7 @@ export interface Minigame1SnapshotState {
   timeUpActive: boolean;
   eventLog: Minigame1LogSnapshot[];
   logStep: number;
+  disconnected: string[];
 }
 
 export interface MinigameStateData {
@@ -471,6 +474,7 @@ export interface JellyfishPlayerSnapshot {
   avatarColor: AvatarColor;
   x: number;
   y: number;
+  targets: number[];
   held: number[];
   score: number;
   exited: boolean;

@@ -1,5 +1,5 @@
 ﻿import { pool } from '../../config/db';
-import { REQUIRED_PLAYERS, PLAYERS_REQUIRED_MESSAGE } from '../../config/gameRules';
+import { MIN_PLAYERS, ROOM_MAX_PLAYERS, PLAYERS_REQUIRED_MESSAGE } from '../../config/gameRules';
 import { AVATAR_COLORS } from '../../config/playerColors';
 import {
   checkAllPlayersReady,
@@ -94,6 +94,39 @@ export function resetMinigameRoom(roomId: string, code: string): void {
   completedMinigames.delete(`${roomId}:1`);
 }
 
+export function transferMinigameHost(code: string, newHostId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.setHost(newHostId);
+  invalidateRoomCache(upperCode);
+}
+
+export function abortMinigameRoom(code: string, message: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.abort(message);
+}
+
+export function markMinigameDisconnected(code: string, userId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.markDisconnected(userId);
+}
+
+export function markMinigameReconnected(code: string, userId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.markReconnected(userId);
+  invalidateRoomCache(upperCode);
+}
+
+export function removeMinigamePlayer(code: string, userId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.removePlayer(userId);
+  invalidateRoomCache(upperCode);
+}
+
 async function persistScores(roomId: string, entries: Minigame1ScoreEntry[]): Promise<void> {
   const completionKey = `${roomId}:1`;
   if (completedMinigames.has(completionKey)) return;
@@ -168,7 +201,7 @@ async function ensureGame(io: TypedServer, socket: TypedSocket, code: string) {
   }
 
   const players = await buildPlayers(room.roomId);
-  if (players.length !== REQUIRED_PLAYERS) {
+  if (players.length < MIN_PLAYERS || players.length > ROOM_MAX_PLAYERS) {
     toast(socket, PLAYERS_REQUIRED_MESSAGE);
     return null;
   }
@@ -229,9 +262,11 @@ export function setupMinigameHandlers(io: TypedServer, socket: MinigameSocket) {
       if (!userId) return;
 
       if (data.type === 'sync') {
-
         const game = games.get(code);
-        if (game && game.hasPlayer(userId)) game.syncTo(userId);
+        if (game && game.hasPlayer(userId)) {
+          game.markReconnected(userId);
+          game.syncTo(userId);
+        }
         return;
       }
 

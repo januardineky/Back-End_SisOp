@@ -1,6 +1,6 @@
 
-export const REQUIRED_PLAYERS = 4;
+export const MIN_PLAYERS = 2;
 
-export const ROOM_MAX_PLAYERS = REQUIRED_PLAYERS;
+export const ROOM_MAX_PLAYERS = 4;
 
-export const PLAYERS_REQUIRED_MESSAGE = `Butuh ${REQUIRED_PLAYERS} pemain untuk memulai permainan.`;
+export const PLAYERS_REQUIRED_MESSAGE = `Butuh minimal ${MIN_PLAYERS} pemain untuk memulai permainan.`;

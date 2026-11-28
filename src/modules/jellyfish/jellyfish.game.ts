@@ -1,4 +1,3 @@
-import { REQUIRED_PLAYERS } from '../../config/gameRules';
 import type { TypedServer } from '../../socket/socket';
 import {
   AvatarColor,
@@ -47,7 +46,7 @@ import {
   SCENARIO_SEED,
   TICK_MS,
 } from './jellyfish.config';
-import type { JellyfishJellyDef, JellyfishPlayerDef } from './jellyfish.config';
+import type { JellyfishJellyDef } from './jellyfish.config';
 
 interface JellyfishPlayer {
   userId: string;
@@ -55,6 +54,7 @@ interface JellyfishPlayer {
   name: string;
   avatarColor: AvatarColor;
   targets: number[];
+  start: { x: number; y: number };
   socketId?: string;
   connected: boolean;
   x: number;
@@ -108,24 +108,26 @@ export class JellyfishGame {
     private readonly io: TypedServer,
     public readonly roomCode: string,
     public readonly roomId: string,
-    private readonly hostId: string,
+    private hostId: string,
     roomPlayers: RoomPlayerWithUser[],
     private readonly onFinished: (result: JellyfishFinalResult) => void
   ) {
     roomPlayers.slice(0, PLAYER_DEFS.length).forEach((roomPlayer, index) => {
-      const def =
+      const colorDef =
         PLAYER_DEFS.find(
           (candidate) => candidate.id === PLAYER_KEY_BY_COLOR[roomPlayer.avatarColor],
         ) || PLAYER_DEFS[index];
+      const seatDef = PLAYER_DEFS[index];
       this.players.set(roomPlayer.userId, {
         userId: roomPlayer.userId,
-        playerKey: def.id,
+        playerKey: colorDef.id,
         name: roomPlayer.name,
         avatarColor: roomPlayer.avatarColor,
-        targets: [...def.targets],
+        targets: [...seatDef.targets],
+        start: { ...seatDef.start },
         connected: true,
-        x: def.start.x,
-        y: def.start.y,
+        x: seatDef.start.x,
+        y: seatDef.start.y,
         held: [],
         score: 0,
         exited: false,
@@ -160,6 +162,12 @@ export class JellyfishGame {
     return this.hostId === userId;
   }
 
+  setHost(userId: string): void {
+    if (!this.players.has(userId) || this.hostId === userId) return;
+    this.hostId = userId;
+    this.emitState();
+  }
+
   hasPlayer(userId: string): boolean {
     return this.players.has(userId);
   }
@@ -167,8 +175,10 @@ export class JellyfishGame {
   registerSocket(userId: string, socketId: string): void {
     const player = this.players.get(userId);
     if (!player) return;
+    const wasConnected = player.connected;
     player.socketId = socketId;
     player.connected = true;
+    if (!wasConnected) this.emitState();
   }
 
   isBoundToSocket(userId: string, socketId: string): boolean {
@@ -343,6 +353,21 @@ export class JellyfishGame {
     this.emitState();
   }
 
+  markDisconnected(userId: string): void {
+    const player = this.players.get(userId);
+    if (!player) return;
+    player.connected = false;
+    player.socketId = undefined;
+    this.emitState();
+  }
+
+  markReconnected(userId: string): void {
+    const player = this.players.get(userId);
+    if (!player) return;
+    player.connected = true;
+    this.emitState();
+  }
+
   removePlayer(userId: string): void {
     const player = this.players.get(userId);
     if (!player) return;
@@ -351,17 +376,7 @@ export class JellyfishGame {
     player.socketId = undefined;
     if (!this.isActive) return;
 
-    if (userId === this.hostId) {
-      this.abort('Host keluar. Permainan dibatalkan.');
-      return;
-    }
-
-    const connected = [...this.players.values()].filter((item) => item.connected).length;
-    if (connected < REQUIRED_PLAYERS) {
-      this.abort(`Pemain kurang dari ${REQUIRED_PLAYERS}. Permainan dibatalkan.`);
-      return;
-    }
-
+    // Sumber daya baru dilepas di sini, setelah grace habis atau pemain benar-benar keluar.
     this.releaseResources(player);
     this.clearWaitersFor(player);
     this.emitState();
@@ -446,9 +461,8 @@ export class JellyfishGame {
 
     const now = Date.now();
     for (const player of this.players.values()) {
-      const def = this.playerDef(player);
-      player.x = def.start.x;
-      player.y = def.start.y;
+      player.x = player.start.x;
+      player.y = player.start.y;
       player.held = [];
       player.exited = false;
       player.exitTimeSec = null;
@@ -886,10 +900,6 @@ export class JellyfishGame {
     return makeScenario().map((jelly) => ({ ...jelly, owner: null }));
   }
 
-  private playerDef(player: JellyfishPlayer): JellyfishPlayerDef {
-    return PLAYER_DEFS.find((def) => def.id === player.playerKey) ?? PLAYER_DEFS[0];
-  }
-
   private jellySnapshots(): JellyfishJellySnapshot[] {
     return this.jellies.map((jelly) => ({
       id: jelly.id,
@@ -909,6 +919,7 @@ export class JellyfishGame {
       avatarColor: player.avatarColor,
       x: player.x,
       y: player.y,
+      targets: [...player.targets],
       held: [...player.held],
       score: player.score,
       exited: player.exited,
@@ -1010,17 +1021,19 @@ export function createIdleJellyfishSnapshot(
   const players: JellyfishPlayerSnapshot[] = roomPlayers
     .slice(0, PLAYER_DEFS.length)
     .map((roomPlayer, index) => {
-      const def =
+      const colorDef =
         PLAYER_DEFS.find(
           (candidate) => candidate.id === PLAYER_KEY_BY_COLOR[roomPlayer.avatarColor],
         ) || PLAYER_DEFS[index];
+      const seatDef = PLAYER_DEFS[index];
       return {
         userId: roomPlayer.userId,
-        playerKey: def.id,
+        playerKey: colorDef.id,
         name: roomPlayer.name,
         avatarColor: roomPlayer.avatarColor,
-        x: def.start.x,
-        y: def.start.y,
+        x: seatDef.start.x,
+        y: seatDef.start.y,
+        targets: [...seatDef.targets],
         held: [],
         score: 0,
         exited: false,

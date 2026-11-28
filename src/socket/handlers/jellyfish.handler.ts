@@ -1,4 +1,4 @@
-import { PLAYERS_REQUIRED_MESSAGE, REQUIRED_PLAYERS, ROOM_MAX_PLAYERS } from '../../config/gameRules';
+import { MIN_PLAYERS, PLAYERS_REQUIRED_MESSAGE, ROOM_MAX_PLAYERS } from '../../config/gameRules';
 import { pool } from '../../config/db';
 import {
   checkAllPlayersReady,
@@ -104,6 +104,36 @@ export function resetJellyfishRoom(roomId: string, code: string): void {
     games.delete(upperCode);
   }
   finalResults.delete(roomId);
+}
+
+export function transferJellyfishHost(code: string, newHostId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.setHost(newHostId);
+}
+
+export function abortJellyfishRoom(code: string, message: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.abort(message);
+}
+
+export function markJellyfishDisconnected(code: string, userId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.markDisconnected(userId);
+}
+
+export function markJellyfishReconnected(code: string, userId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.markReconnected(userId);
+}
+
+export function removeJellyfishPlayer(code: string, userId: string): void {
+  const upperCode = normalizeCode(code);
+  if (!upperCode) return;
+  games.get(upperCode)?.removePlayer(userId);
 }
 
 async function broadcastRoomState(
@@ -221,7 +251,7 @@ async function ensureGame(
     games.delete(upperCode);
   }
 
-  if (players.length !== REQUIRED_PLAYERS) {
+  if (players.length < MIN_PLAYERS || players.length > ROOM_MAX_PLAYERS) {
     toast('error', PLAYERS_REQUIRED_MESSAGE);
     return null;
   }
@@ -294,6 +324,7 @@ export function setupJellyfishHandlers(io: JellyfishServer, socket: JellyfishSoc
       if (game) {
         if (game.hasPlayer(socket.data.userId)) {
           game.registerSocket(socket.data.userId, socket.id);
+          game.markReconnected(socket.data.userId);
         }
         socket.emit(SOCKET_EVENTS.SERVER.JELLYFISH_STATE, game.snapshot());
         return;
@@ -611,7 +642,8 @@ export function setupJellyfishHandlers(io: JellyfishServer, socket: JellyfishSoc
 
     for (const game of games.values()) {
       if (game.isBoundToSocket(userId, socket.id)) {
-        game.removePlayer(userId);
+        // Tandai putus dulu; resource dilepas setelah grace habis oleh lobby.
+        game.markDisconnected(userId);
         break;
       }
     }
