@@ -177,6 +177,7 @@ export interface ServerToClientEvents {
 
   
   'jellyfish:state': (data: JellyfishSnapshot) => void;
+  'jellyfish:home:show': (data: JellyfishTransition) => void;
   'jellyfish:round_start': (data: JellyfishRoundStart) => void;
   'jellyfish:round_end': (data: JellyfishRoundEnd) => void;
   'jellyfish:game_end': (data: JellyfishGameEnd) => void;
@@ -231,6 +232,7 @@ export interface ClientToServerEvents {
 
   
   'jellyfish:join': (data: JellyfishCodeData) => void;
+  'jellyfish:home:show': (data: JellyfishTransition) => void;
   'jellyfish:start': (data: JellyfishCodeData) => void;
   'jellyfish:move': (data: JellyfishMoveData) => void;
   'jellyfish:request_resource': (data: JellyfishRequestResourceData) => void;

@@ -26,6 +26,7 @@ export const SOCKET_EVENTS = {
 
     
     JELLYFISH_JOIN: 'jellyfish:join',
+    JELLYFISH_HOME_SHOW: 'jellyfish:home:show',
     JELLYFISH_START: 'jellyfish:start',
     JELLYFISH_MOVE: 'jellyfish:move',
     JELLYFISH_REQUEST_RESOURCE: 'jellyfish:request_resource',
@@ -82,6 +83,7 @@ export const SOCKET_EVENTS = {
 
     
     JELLYFISH_STATE: 'jellyfish:state',
+    JELLYFISH_HOME_SHOW: 'jellyfish:home:show',
     JELLYFISH_ROUND_START: 'jellyfish:round_start',
     JELLYFISH_ROUND_END: 'jellyfish:round_end',
     JELLYFISH_GAME_END: 'jellyfish:game_end',

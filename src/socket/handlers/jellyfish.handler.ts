@@ -430,6 +430,14 @@ export function setupJellyfishHandlers(io: JellyfishServer, socket: JellyfishSoc
     return resolved;
   };
 
+  socket.on(SOCKET_EVENTS.CLIENT.JELLYFISH_HOME_SHOW, async ({ code }) => {
+    try {
+      await relayHostTransition(SOCKET_EVENTS.SERVER.JELLYFISH_HOME_SHOW, code);
+    } catch (error) {
+      console.error('jellyfish:home:show error:', error);
+    }
+  });
+
   socket.on(SOCKET_EVENTS.CLIENT.JELLYFISH_BRIEFING_R1_SHOW, async ({ code }) => {
     try {
       const resolved = await relayHostTransition(SOCKET_EVENTS.SERVER.JELLYFISH_BRIEFING_R1_SHOW, code);
