@@ -299,7 +299,6 @@ export function setupStickBrawlHandlers(io: StickBrawlServer, socket: StickBrawl
 
     for (const game of games.values()) {
       if (game.isBoundToSocket(userId, socket.id)) {
-        // Tandai putus dulu; penghapusan final dilakukan lobby setelah grace habis.
         game.markDisconnected(userId);
         break;
       }

@@ -642,7 +642,6 @@ export function setupJellyfishHandlers(io: JellyfishServer, socket: JellyfishSoc
 
     for (const game of games.values()) {
       if (game.isBoundToSocket(userId, socket.id)) {
-        // Tandai putus dulu; resource dilepas setelah grace habis oleh lobby.
         game.markDisconnected(userId);
         break;
       }

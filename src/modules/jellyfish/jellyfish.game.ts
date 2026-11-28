@@ -376,7 +376,6 @@ export class JellyfishGame {
     player.socketId = undefined;
     if (!this.isActive) return;
 
-    // Sumber daya baru dilepas di sini, setelah grace habis atau pemain benar-benar keluar.
     this.releaseResources(player);
     this.clearWaitersFor(player);
     this.emitState();

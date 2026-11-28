@@ -209,12 +209,10 @@ export class StickBrawlGame {
     if (!wasRunning) return;
 
     if (userId === this.hostId) {
-      // Grace period / transfer host ditangani lobby. Jangan batalkan game di sini.
       this.emitState();
       return;
     }
 
-    // Pemeriksaan minimum pemain dan transfer host ditangani lobby.
     if (this.players.size < MIN_PLAYERS) {
       this.emitState();
       return;

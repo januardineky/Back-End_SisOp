@@ -408,7 +408,6 @@ export function setupLobbyHandlers(io: LobbyServer, socket: LobbySocket) {
     const gameRunning = Boolean(roomStatus && ACTIVE_ROOM_STATUSES.has(roomStatus));
 
     if (gameRunning) {
-      // Klik "Keluar" saat game: langsung hapus, tanpa grace period.
       cancelPlayerGrace(upperCode, userId);
       await finalizePlayerExit(
         io,
@@ -624,7 +623,6 @@ export function setupLobbyHandlers(io: LobbyServer, socket: LobbySocket) {
           const gameRunning = Boolean(roomStatus && ACTIVE_ROOM_STATUSES.has(roomStatus));
 
           if (gameRunning) {
-            // Putus koneksi saat game: semua pemain dapat grace; game tetap lanjut.
             removeUserSocket(roomCode, userId);
             markGameDisconnected(roomCode, userId);
 
