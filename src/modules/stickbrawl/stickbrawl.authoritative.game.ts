@@ -272,6 +272,7 @@ export class Minigame1Game {
       state: {
         phase: this.phase,
         roundIndex: this.roundIndex,
+        duration: this.duration,
         timeLeft: this.timeLeft,
         scores: { ...this.scores },
         roundScores: Object.fromEntries(

@@ -109,6 +109,7 @@ export interface Minigame1LogSnapshot {
 export interface Minigame1SnapshotState {
   phase: 'intro' | 'rule' | 'arena' | 'calculating' | 'result' | 'summary';
   roundIndex: number;
+  duration: number;
   timeLeft: number;
   scores: Record<string, number>;
   roundScores: Record<string, number[]>;
