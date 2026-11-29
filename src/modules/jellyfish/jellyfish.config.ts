@@ -8,7 +8,7 @@ export const JELLYFISH_MINIGAME_NUMBER = 2;
 
 export const SCENARIO_SEED = 48213;
 export const SCENARIO_ID = `jellyfish-${SCENARIO_SEED}`;
-export const ROUND_SECONDS = 30;
+export const ROUND_SECONDS = 40;
 export const TICK_MS = 200;
 export const DEADLOCK_RECOVERY_MS = 2000;
 
