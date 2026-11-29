@@ -188,10 +188,7 @@ async function ensureGame(io: TypedServer, socket: TypedSocket, code: string) {
     toast(socket, 'Kode room atau keanggotaan tidak valid.');
     return null;
   }
-  if (room.hostId !== userId) {
-    toast(socket, 'Hanya host yang bisa mengatur permainan.');
-    return null;
-  }
+  if (room.hostId !== userId) return null;
 
   const existing = games.get(code);
   if (existing && !existing.isFinished) return existing;
@@ -270,12 +267,18 @@ export function setupMinigameHandlers(io: TypedServer, socket: MinigameSocket) {
         return;
       }
 
-      const game = await ensureGame(io, socket, code);
-      if (!game) return;
-      if (!game.isHost(userId)) {
-        toast(socket, 'Hanya host yang bisa mengatur permainan.');
+      if (data.type === 'summary' || data.type === 'result') {
+        const existing = games.get(code);
+        if (existing && existing.hasPlayer(userId)) {
+          if (data.type === 'summary') existing.showSummary();
+          else existing.backToResult();
+        }
         return;
       }
+
+      const game = await ensureGame(io, socket, code);
+      if (!game) return;
+      if (!game.isHost(userId)) return;
 
       switch (data.type) {
         case 'start': {
@@ -289,12 +292,6 @@ export function setupMinigameHandlers(io: TypedServer, socket: MinigameSocket) {
           break;
         case 'calculated':
           game.calculated();
-          break;
-        case 'summary':
-          game.showSummary();
-          break;
-        case 'result':
-          game.backToResult();
           break;
         default:
           break;
