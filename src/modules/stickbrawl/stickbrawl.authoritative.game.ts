@@ -336,10 +336,10 @@ export class Minigame1Game {
     this.onFinished({
       roomId: this.roomId,
       roundsPlayed: 3,
-      entries: SEAT_KEYS.map((key) => {
-        const player = this.players.find((item) => item.key === key);
+      entries: this.players.map((player) => {
+        const key = player.key;
         return {
-          userId: player?.userId || key,
+          userId: player.userId,
           score: this.scores[key] || 0,
           metrics: {
             game: 'stick_brawl',
