@@ -66,11 +66,7 @@ export async function buildFinalScores(
   }
 
   const fallbackByUser = new Map(game2Fallback.map((row) => [row.userId, row]));
-  const userIds = new Set<string>([
-    ...players.map((player) => player.userId),
-    ...scoreByUser.keys(),
-    ...fallbackByUser.keys(),
-  ]);
+  const userIds = new Set<string>(players.map((player) => player.userId));
 
   const results = [...userIds].map<FinalScorePlayer>((userId) => {
     const roomPlayer = players.find((player) => player.userId === userId);
